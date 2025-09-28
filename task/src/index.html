@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>To-Do List</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #fff;
+            display: flex;
+            justify-content: center;
+            margin: 0;
+            padding: 40px;
+        }
+
+        .container {
+            width: 400px;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .input-row {
+            display: flex;
+            border-bottom: 2px solid #b39ddb;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+        }
+
+        #input-task {
+            flex: 1;
+            border: none;
+            outline: none;
+            font-size: 16px;
+        }
+
+        #add-task-button {
+            background: #b39ddb;
+            color: white;
+            font-weight: bold;
+            border: none;
+            padding: 8px 16px;
+            cursor: pointer;
+        }
+
+        #task-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        #task-list li {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 15px;
+        }
+
+        .task {
+            flex: 1;
+            margin-left: 10px;
+            font-size: 16px;
+        }
+
+        .task.done {
+            text-decoration: line-through;
+        }
+
+        .delete-btn {
+            background: red;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 28px;
+            height: 28px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>To-Do List</h1>
+    <div class="input-row">
+        <input id="input-task" type="text" placeholder="New task...">
+        <button id="add-task-button">ADD TASK</button>
+    </div>
+    <ul id="task-list"></ul>
+</div>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const input = document.getElementById('input-task');
+        const addBtn = document.getElementById('add-task-button');
+        const list = document.getElementById('task-list');
+
+        function createTaskItem(name, completed = false) {
+            const li = document.createElement('li');
+
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.checked = !!completed;
+
+            const span = document.createElement('span');
+            span.className = 'task';
+            span.textContent = name;
+            if (completed) {
+                span.classList.add('done');
+            }
+
+            const delBtn = document.createElement('button');
+            delBtn.className = 'delete-btn';
+            delBtn.textContent = '✕';
+
+            li.append(checkbox, span, delBtn);
+            return li;
+        }
+
+        function saveTasks() {
+            const tasks = [];
+            list.querySelectorAll('li').forEach(li => {
+                const textEl = li.querySelector('.task');
+                const cb = li.querySelector('input[type="checkbox"]');
+                const text = textEl ? textEl.textContent : '';
+                const completed = cb ? cb.checked : false;
+                if (text) {
+                    tasks.push({ name: text, completed });
+                }
+            });
+            localStorage.setItem('tasks', JSON.stringify(tasks));
+        }
+
+        function loadTasks() {
+            list.innerHTML = '';
+            const tasks = JSON.parse(localStorage.getItem('tasks')) || [];
+            tasks.forEach(t => {
+                // support possible legacy key name "name" if present
+                const name = (typeof t === 'string') ? t : (t.text || t.name || '');
+                const completed = (typeof t === 'object' && t) ? !!t.completed : false;
+                if (name) {
+                    const item = createTaskItem(name, completed);
+                    list.appendChild(item);
+                }
+            });
+        }
+
+        function addTask() {
+            const name = input.value.trim();
+            if (!name) {
+                return; // only add tasks with a name
+            }
+            const item = createTaskItem(name, false);
+            list.appendChild(item);
+            input.value = '';
+            input.focus();
+            saveTasks();
+        }
+
+        // Add task on button click
+        addBtn.addEventListener('click', addTask);
+
+        // Convenience: Add task on Enter key
+        input.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') {
+                addTask();
+            }
+        });
+
+        // Event delegation for delete buttons (works for existing and new tasks)
+        list.addEventListener('click', function (e) {
+            if (e.target && e.target.classList.contains('delete-btn')) {
+                const li = e.target.closest('li');
+                if (li) {
+                    li.remove();
+                    saveTasks();
+                }
+            }
+        });
+
+        // Event delegation for checkbox toggle to mark tasks complete/incomplete
+        list.addEventListener('change', function (e) {
+            const target = e.target;
+            if (target && target.matches('input[type="checkbox"]')) {
+                const li = target.closest('li');
+                if (!li) return;
+                const span = li.querySelector('.task');
+                if (!span) return;
+                if (target.checked) {
+                    span.classList.add('done');
+                } else {
+                    span.classList.remove('done');
+                }
+                saveTasks();
+            }
+        });
+
+        // Expose saveTasks to global scope for tests
+        window.saveTasks = saveTasks;
+        // Optionally expose loadTasks for potential external use
+        window.loadTasks = loadTasks;
+
+        // Load tasks on startup
+        loadTasks();
+    });
+</script>
+</body>
+</html>
